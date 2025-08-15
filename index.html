@@ -1,0 +1,260 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Monkey Rampart – 2P Local Skeleton</title>
+  <style>
+    :root{
+      --panel-bg: rgba(17,17,17,0.7);
+      --panel-stroke: rgba(255,255,255,0.08);
+      --text: #e8f1ea;
+      --accent: #3ddc84;
+      --accent2: #4ea1ff;
+    }
+    html,body{margin:0;height:100%;background:#0a0a0a;color:var(--text);font:15px/1.5 system-ui,Segoe UI,Arial}
+    canvas{display:block;margin:0 auto;background:#0c1610;box-shadow:0 10px 40px rgba(0,0,0,0.5)}
+    a{color:#9cdcfe}
+    /* Bottom HUD */
+    #ui{
+      position:fixed;left:50%;transform:translateX(-50%);
+      bottom:48px;display:flex;gap:18px;align-items:center;justify-content:center;
+      background:var(--panel-bg);padding:10px 16px;border-radius:14px;
+      border:1px solid var(--panel-stroke);backdrop-filter:blur(6px)
+    }
+  #ui .pill{display:flex;align-items:center;gap:8px;padding:6px 10px;border-radius:999px;background:rgba(255,255,255,0.06);border:1px solid var(--panel-stroke);font-weight:600; color: var(--text)}
+    #ui .phase{font-size:16px}
+    #ui .time{font-size:18px}
+    #ui .time #time{display:inline-block; width:6ch; text-align:right; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monaco, monospace; font-variant-numeric: tabular-nums; font-feature-settings: 'tnum' 1}
+    #ui .wins{font-size:16px}
+    #ui .wins .p1{color:var(--accent);font-weight:800}
+    #ui .wins .p2{color:var(--accent2);font-weight:800}
+    /* Controls panel */
+    #help{position:fixed;right:12px;top:12px;max-width:420px;color:var(--text);
+      background:var(--panel-bg);padding:12px 14px;border-radius:14px;border:1px solid var(--panel-stroke);backdrop-filter:blur(6px)}
+    #help h2{margin:0 0 8px 0;font-size:18px;letter-spacing:.3px}
+    #help .section{margin:8px 0 10px 0}
+    #help h3{margin:8px 0 4px 0;font-size:15px;color:#cfead6}
+    #help ul{margin:4px 0 0 18px;padding:0}
+    #help li{margin:4px 0}
+  </style>
+</head>
+<body>
+  <div id="ui">
+    <div class="pill phase">Phase: <span id="phase">BUILD</span></div>
+    <div class="pill time">⏱ <span id="time">20.0</span>s</div>
+  <div class="pill wins">P1 👸 <span class="p1" id="p1">0</span> · P2 🧑‍🦰 <span class="p2" id="p2">0</span></div>
+  <button id="btnStart" class="pill" style="cursor:pointer">Start</button>
+  <button id="btnPause" class="pill" style="cursor:pointer; display:none">Pause</button>
+  <button id="btnResume" class="pill" style="cursor:pointer; display:none">Resume</button>
+  </div>
+  <!-- Style controls (above HUD) -->
+  <div id="stylebar" style="position:fixed; left:50%; transform:translateX(-50%); bottom:96px; display:flex; gap:12px; align-items:stretch; background:var(--panel-bg); color:var(--text); padding:8px 10px; border:1px solid var(--panel-stroke); border-radius:12px; backdrop-filter:blur(6px); font-weight:600;">
+    <div class="playerBox" style="display:flex; align-items:center; gap:8px; background:rgba(255,255,255,0.05); padding:8px 10px; border-radius:10px; border:1px solid var(--panel-stroke);">
+      <span style="color:var(--accent)">P1</span>
+      <label>Land</label>
+      <select id="landStyleL" class="pill">
+        <option value="antique" selected>Antique</option>
+        <option value="tropical">Tropical</option>
+        <option value="swamp">Swamp</option>
+      </select>
+      <label>Walls</label>
+      <select id="wallStyleP1" class="pill">
+        <option value="inherit" selected>Inherit</option>
+        <option value="rock">Rock</option>
+        <option value="log">Log</option>
+        <option value="banana_hedge">Hedge</option>
+        <option value="fence">Fence</option>
+      </select>
+      <label>Castle</label>
+      <select id="castleStyleP1" class="pill">
+        <option value="hut" selected>Hut</option>
+        <option value="castle">Castle</option>
+        <option value="temple">Temple</option>
+      </select>
+    </div>
+    <div class="playerBox" style="display:flex; align-items:center; gap:8px; background:rgba(255,255,255,0.05); padding:8px 10px; border-radius:10px; border:1px solid var(--panel-stroke);">
+      <span style="color:var(--accent2)">P2</span>
+      <label>Land</label>
+      <select id="landStyleR" class="pill">
+        <option value="antique" selected>Antique</option>
+        <option value="tropical">Tropical</option>
+        <option value="swamp">Swamp</option>
+      </select>
+      <label>Walls</label>
+      <select id="wallStyleP2" class="pill">
+        <option value="inherit" selected>Inherit</option>
+        <option value="rock">Rock</option>
+        <option value="log">Log</option>
+        <option value="banana_hedge">Hedge</option>
+        <option value="fence">Fence</option>
+      </select>
+      <label>Castle</label>
+      <select id="castleStyleP2" class="pill">
+        <option value="hut" selected>Hut</option>
+        <option value="castle">Castle</option>
+        <option value="temple">Temple</option>
+      </select>
+    </div>
+  </div>
+  <div id="help" style="position:fixed;left:12px;top:12px;max-width:460px;color:var(--text);background:var(--panel-bg);padding:12px 14px;border-radius:14px;border:1px solid var(--panel-stroke);backdrop-filter:blur(6px)">
+    <h2>How to Play</h2>
+    <div class="section">
+      <h3>Build</h3>
+      <ul>
+        <li>Place your Castle first (auto-spawns a ring of walls).</li>
+        <li>Place fence pieces (Tetris shapes) to enclose land. Enclosed land glows.</li>
+        <li>Build only on your side: P1 left island, P2 right island.</li>
+      </ul>
+    </div>
+    <div class="section">
+      <h3>Place Cannons</h3>
+      <ul>
+        <li>Place up to 2 slingshots per round anywhere inside your enclosed land.</li>
+      </ul>
+    </div>
+    <div class="section">
+      <h3>Combat</h3>
+      <ul>
+        <li>Move the cursor anywhere. Firing uses your nearest ready slingshot to shoot at it.</li>
+      </ul>
+    </div>
+    <div class="section">
+      <h3>Keys</h3>
+      <ul>
+        <li><b>P1</b>: Move WASD · Rotate T/Y · Place U · Shoot U (combat)</li>
+        <li><b>P2</b>: Move Arrows · Rotate 7/8 (Numpad) · Place 9 · Shoot 9</li>
+      </ul>
+    </div>
+  </div>
+
+  <div id="settings" style="position:fixed;right:12px;top:12px;max-width:420px;color:var(--text);background:var(--panel-bg);padding:12px 14px;border-radius:14px;border:1px solid var(--panel-stroke);backdrop-filter:blur(6px)">
+    <h2>Settings</h2>
+    <div class="section">
+      <div style="display:grid; grid-template-columns: 1fr auto; gap:8px 12px; align-items:center;">
+        <label title="How strong the screen shakes on wall hits. 0 = off.">Shake Strength</label>
+        <input id="set_shakeMag" type="number" step="0.1" min="0" style="width:90px">
+        <label title="How long the shake lasts per hit, in seconds.">Shake Duration (s)</label>
+        <input id="set_shakeDur" type="number" step="0.01" min="0" style="width:90px">
+        <label title="How long players can place castles and fences.">Build Phase (s)</label>
+        <input id="set_buildDur" type="number" step="1" min="0" style="width:90px">
+        <label title="Time to place slingshots in your captured land.">Cannons Phase (s)</label>
+        <input id="set_cannonsDur" type="number" step="1" min="0" style="width:90px">
+        <label title="Time to aim and shoot.">Combat Phase (s)</label>
+        <input id="set_combatDur" type="number" step="1" min="0" style="width:90px">
+        <label title="Short pause after combat to clean up shots.">Resolve Phase (s)</label>
+        <input id="set_resolveDur" type="number" step="1" min="0" style="width:90px">
+        <label title="Seconds a slingshot needs to reload between shots.">Cannon Reload (s)</label>
+        <input id="set_cannonReload" type="number" step="0.1" min="0" style="width:90px">
+        <label title="Minimum time between a player's manual shots.">Fire Cooldown (s)</label>
+        <input id="set_fireCooldown" type="number" step="0.05" min="0" style="width:90px">
+        <label title="Max slingshots each player may place per round.">Cannons per Round</label>
+        <input id="set_cannonsPerRound" type="number" step="1" min="0" style="width:90px">
+      </div>
+      <p style="margin:8px 0 0 0; opacity:0.8; font-size:13px;">Tip: You can tweak settings while paused; changes are applied when you Resume.</p>
+    </div>
+  </div>
+  <canvas id="c" width="900" height="600"></canvas>
+  <script>
+    // Wire style selects to runtime; instant changes via global API
+    window.addEventListener('DOMContentLoaded', () => {
+      const poll = setInterval(() => {
+        if (window.__mrp) {
+          clearInterval(poll);
+          const api = window.__mrp;
+          const landSelL = document.getElementById('landStyleL');
+          const landSelR = document.getElementById('landStyleR');
+          const p1Sel = document.getElementById('wallStyleP1');
+          const p2Sel = document.getElementById('wallStyleP2');
+          const castleSelP1 = document.getElementById('castleStyleP1');
+          const castleSelP2 = document.getElementById('castleStyleP2');
+          const bar = document.getElementById('stylebar');
+          // control buttons
+          const btnStart = document.getElementById('btnStart');
+          const btnPause = document.getElementById('btnPause');
+          const btnResume = document.getElementById('btnResume');
+          const settingsInputs = Array.from(document.querySelectorAll('#help .section input'));
+          const cur = api.get();
+          landSelL.value = cur.landStyleL || 'antique';
+          landSelR.value = cur.landStyleR || 'antique';
+          p1Sel.value = cur.wallStyleP1 ?? 'inherit';
+          p2Sel.value = cur.wallStyleP2 ?? 'inherit';
+          castleSelP1.value = cur.castleStyleP1 || 'hut';
+          castleSelP2.value = cur.castleStyleP2 || 'hut';
+          landSelL.addEventListener('change', () => api.set('landL', landSelL.value));
+          landSelR.addEventListener('change', () => api.set('landR', landSelR.value));
+          p1Sel.addEventListener('change', () => api.set('p1', p1Sel.value==='inherit'?null:p1Sel.value));
+          p2Sel.addEventListener('change', () => api.set('p2', p2Sel.value==='inherit'?null:p2Sel.value));
+          castleSelP1.addEventListener('change', () => api.set('castleP1', castleSelP1.value));
+          castleSelP2.addEventListener('change', () => api.set('castleP2', castleSelP2.value));
+          // staging model
+          let running = false, paused = false; let staged = {};
+          function setDisabled(dis){
+            [landSelL,landSelR,p1Sel,p2Sel,castleSelP1,castleSelP2].forEach(el=>{ el.disabled = dis; el.style.opacity = dis?0.5:1; });
+            settingsInputs.forEach(el=>{ el.disabled = dis; el.style.opacity = dis?0.6:1; });
+          }
+          function applyStaged(){ Object.entries(staged).forEach(([k,v])=>api.set(k,v)); staged={}; }
+          // Start
+          btnStart.addEventListener('click', () => {
+            api.set('start'); running = true; paused = false;
+            btnStart.style.display='none'; btnPause.style.display='inline-flex'; btnResume.style.display='none';
+            setDisabled(true);
+          });
+          // Pause: enable settings and stage changes only
+          btnPause.addEventListener('click', () => {
+            api.set('pause'); paused = true;
+            btnPause.style.display='none'; btnResume.style.display='inline-flex';
+            setDisabled(false);
+          });
+          // Resume: apply staged then resume
+          btnResume.addEventListener('click', () => {
+            applyStaged(); api.set('resume'); paused = false;
+            btnPause.style.display='inline-flex'; btnResume.style.display='none';
+            setDisabled(true);
+          });
+          // intercept changes during pause to stage them
+          function stageOnChange(el, pair){ el.addEventListener('change', ()=>{ const [k,v] = pair(); if (paused) staged[k]=v; else api.set(k, v); }); }
+          stageOnChange(landSelL, ()=>['landL', landSelL.value]);
+          stageOnChange(landSelR, ()=>['landR', landSelR.value]);
+          stageOnChange(p1Sel, ()=>['p1', p1Sel.value==='inherit'?null:p1Sel.value]);
+          stageOnChange(p2Sel, ()=>['p2', p2Sel.value==='inherit'?null:p2Sel.value]);
+          stageOnChange(castleSelP1, ()=>['castleP1', castleSelP1.value]);
+          stageOnChange(castleSelP2, ()=>['castleP2', castleSelP2.value]);
+          // settings inputs staging
+          function bindSetting(id, kind, parse){ const el=document.getElementById(id); el.addEventListener('change', ()=>{ const v=parse(el.value); if (paused) staged[kind]=v; else api.set(kind, v); }); }
+          bindSetting('set_shakeMag','shakeMag', v=>parseFloat(v)||0);
+          bindSetting('set_shakeDur','shakeDur', v=>parseFloat(v)||0);
+          bindSetting('set_buildDur','phaseDur', v=>({BUILD: parseFloat(v)||0}));
+          bindSetting('set_cannonsDur','phaseDur', v=>({CANNONS: parseFloat(v)||0}));
+          bindSetting('set_combatDur','phaseDur', v=>({COMBAT: parseFloat(v)||0}));
+          bindSetting('set_resolveDur','phaseDur', v=>({RESOLVE: parseFloat(v)||0}));
+          bindSetting('set_cannonReload','cannonReload', v=>parseFloat(v)||0);
+          bindSetting('set_fireCooldown','fireCooldown', v=>parseFloat(v)||0);
+          bindSetting('set_cannonsPerRound','cannonsPerRound', v=>parseInt(v)||0);
+        }
+      }, 50);
+    });
+  // Settings initial values
+    window.addEventListener('DOMContentLoaded', () => {
+      const poll = setInterval(() => {
+        if (window.__mrp) {
+          clearInterval(poll);
+          const api = window.__mrp;
+          const cur = api.get();
+          const g = s => document.getElementById(s);
+          g('set_shakeMag').value = cur.shakeMag.toFixed(1);
+          g('set_shakeDur').value = cur.shakeDur.toFixed(2);
+          g('set_buildDur').value = cur.phaseDur.BUILD;
+          g('set_cannonsDur').value = cur.phaseDur.CANNONS;
+          g('set_combatDur').value = cur.phaseDur.COMBAT;
+          g('set_resolveDur').value = cur.phaseDur.RESOLVE;
+          g('set_cannonReload').value = cur.cannonReload.toFixed(1);
+          g('set_fireCooldown').value = cur.fireCooldown.toFixed(2);
+          g('set_cannonsPerRound').value = cur.cannonsPerRound;
+        }
+      }, 50);
+    });
+  </script>
+  <script src="./src/main.js"></script>
+</body>
+</html>
